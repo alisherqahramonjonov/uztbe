@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UzTube Firebase PRO MAX</title>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "XXXX",
+  authDomain: "XXXX",
+  projectId: "XXXX",
+  storageBucket: "XXXX",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// LOGIN / REGISTER
+window.login = async function(){
+  const email = document.getElementById("email").value;
+  const pass = document.getElementById("pass").value;
+
+  try{
+    await signInWithEmailAndPassword(auth, email, pass);
+  }catch{
+    await createUserWithEmailAndPassword(auth, email, pass);
+  }
+
+  document.getElementById("login").style.display="none";
+}
+
+// ADD VIDEO
+window.addVideo = async function(){
+  await addDoc(collection(db,"videos"),{
+    title:title.value,
+    url:url.value,
+    likes:0,
+    comments:[]
+  });
+}
+
+// LOAD VIDEOS
+onSnapshot(collection(db,"videos"),snap=>{
+  const box=document.getElementById("videos");
+  box.innerHTML="";
+  snap.forEach(docu=>{
+    const v=docu.data();
+    const id=docu.id;
+
+    const div=document.createElement("div");
+    div.style.border="1px solid gray";
+    div.style.margin="10px";
+    div.style.padding="10px";
+
+    div.innerHTML=`
+      <video src="${v.url}" controls width="250"></video>
+      <h3>${v.title}</h3>
+      ❤️ ${v.likes}
+      <button onclick="like('${id}',${v.likes})">Like</button>
+
+      <div>
+        ${v.comments.map(c=>`<p>💬 ${c}</p>`).join("")}
+      </div>
+
+      <input id="cmt_${id}" placeholder="Comment">
+      <button onclick="comment('${id}')">Yubor</button>
+    `;
+    box.appendChild(div);
+  });
+});
+
+// LIKE
+window.like = async function(id,likes){
+  await updateDoc(doc(db,"videos",id),{
+    likes:likes+1
+  });
+}
+
+// COMMENT
+window.comment = async function(id){
+  const inp=document.getElementById("cmt_"+id);
+  const text=inp.value;
+  if(!text) return;
+
+  const ref=doc(db,"videos",id);
+  const old=await (await ref.get()).data();
+
+  await updateDoc(ref,{
+    comments:[...old.comments,text]
+  });
+
+  inp.value="";
+}
+
+</script>
+
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;}
+input,button{margin:5px;padding:8px;border-radius:6px;border:none;}
+</style>
+
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <h2>🔐 Login</h2>
+  <input id="email" placeholder="Email"><br>
+  <input id="pass" type="password" placeholder="Parol"><br>
+  <button onclick="login()">Kirish / Register</button>
+</div>
+
+<hr>
+
+<h2>🎬 UzTube Firebase</h2>
+
+<input id="title" placeholder="Video nomi">
+<input id="url" placeholder="Video URL">
+<button onclick="addVideo()">Qo‘shish</button>
+
+<div id="videos"></div>
+
+</body>
+</html>
